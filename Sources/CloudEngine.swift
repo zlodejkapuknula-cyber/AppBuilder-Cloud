@@ -165,7 +165,7 @@ final class CloudEngine: ObservableObject {
         var req = URLRequest(url: url)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (d, _) = try await URLSession.shared.data(for: req)
-        let j = JSONSerialization.jsonObject(with: d) as? [String: Any]
+        let j = try JSONSerialization.jsonObject(with: d) as? [String: Any]
         let r = (j?["workflow_runs"] as? [[String: Any]])?.first
         return (r?["id"] as? Int ?? 0, r?["status"] as? String ?? "queued", r?["conclusion"] as? String)
     }
@@ -175,7 +175,7 @@ final class CloudEngine: ObservableObject {
         var req = URLRequest(url: url)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (d, _) = try await URLSession.shared.data(for: req)
-        let j = JSONSerialization.jsonObject(with: d) as? [String: Any]
+        let j = try JSONSerialization.jsonObject(with: d) as? [String: Any]
         guard let zipStr = ((j?["artifacts"] as? [[String: Any]])?.first?["archive_download_url"] as? String),
               let zipURL = URL(string: zipStr) else {
             throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "Artifact not found"])
