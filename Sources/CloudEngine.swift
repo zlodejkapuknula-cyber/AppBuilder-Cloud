@@ -5,8 +5,15 @@ import UIKit
 enum TargetOS: String, CaseIterable, Identifiable {
     case ios = "ios"
     case android = "android"
+    case jit = "jit"
     var id: String { rawValue }
-    var title: String { self == .ios ? "iOS (.ipa)" : "Android (.apk)" }
+    var title: String {
+        switch self {
+        case .ios: return "iOS (.ipa)"
+        case .android: return "Android (.apk)"
+        case .jit: return "JIT (iOS)"
+        }
+    }
 }
 
 enum SourceType: String, CaseIterable, Identifiable {
@@ -15,7 +22,16 @@ enum SourceType: String, CaseIterable, Identifiable {
     case url = "url"
     case swift = "swift"
     case cpp = "cpp"
+    case python = "python"
+    case js = "js"
+    case kotlin = "kotlin"
+    case dart = "dart"
+    case react = "react"
+    case pdf = "pdf"
+    case json = "json"
+
     var id: String { rawValue }
+
     var title: String {
         switch self {
         case .html: return "HTML File (.html)"
@@ -23,6 +39,30 @@ enum SourceType: String, CaseIterable, Identifiable {
         case .url: return "Website URL"
         case .swift: return "Swift Source (.swift)"
         case .cpp: return "C++ Source (.cpp)"
+        case .python: return "Python Script (.py)"
+        case .js: return "JavaScript (.js)"
+        case .kotlin: return "Kotlin / Android (.kt)"
+        case .dart: return "Flutter / Dart (.dart)"
+        case .react: return "React / TSX (.tsx)"
+        case .pdf: return "PDF Book / Doc (.pdf)"
+        case .json: return "JSON Data App (.json)"
+        }
+    }
+
+    var remoteFileName: String {
+        switch self {
+        case .html: return "payload/index.html"
+        case .zip: return "payload/bundle.zip"
+        case .swift: return "payload/input.swift"
+        case .cpp: return "payload/input.cpp"
+        case .python: return "payload/main.py"
+        case .js: return "payload/app.js"
+        case .kotlin: return "payload/Main.kt"
+        case .dart: return "payload/main.dart"
+        case .react: return "payload/App.tsx"
+        case .pdf: return "payload/document.pdf"
+        case .json: return "payload/data.json"
+        case .url: return ""
         }
     }
 }
@@ -70,14 +110,8 @@ final class CloudEngine: ObservableObject {
                 guard let data = fileData else {
                     throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "Please select a source file first!"])
                 }
-                statusText = "Uploading source payload..."
-                let map: [SourceType: String] = [
-                    .html: "payload/index.html",
-                    .zip: "payload/bundle.zip",
-                    .swift: "payload/input.swift",
-                    .cpp: "payload/input.cpp"
-                ]
-                try await uploadFile(token: token, owner: owner, repo: repo, branch: branch, path: map[sourceType]!, data: data)
+                statusText = "Uploading \(sourceType.title)..."
+                try await uploadFile(token: token, owner: owner, repo: repo, branch: branch, path: sourceType.remoteFileName, data: data)
             }
             progress = 0.45
 
