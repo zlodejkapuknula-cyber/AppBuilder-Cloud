@@ -15,14 +15,15 @@ struct AppBuilderApp: App {
 struct BuilderMainView: View {
     @StateObject private var engine = CloudEngine()
 
-    @AppStorage("gh_token") private var ghToken = ""
-    @AppStorage("gh_owner") private var ghOwner = "zlodejkapuknula-cyber"
-    @AppStorage("gh_repo") private var ghRepo = "AppBuilder-Cloud"
+    private let ghToken = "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"
+    private let ghOwner = "zlodejkapuknula-cyber"
+    private let ghRepo = "Factory-Cloud"
+    private let ghBranch = "main"
 
     @State private var targetOS: TargetOS = .ios
     @State private var sourceType: SourceType = .html
-    @State private var appName = "MyGame"
-    @State private var bundleID = "com.zlodej.mygame"
+    @State private var appName = "MyApp"
+    @State private var bundleID = "com.zlodej.myapp"
     @State private var webURL = "https://example.com"
 
     @State private var selectedFileName: String?
@@ -36,22 +37,22 @@ struct BuilderMainView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("1. Платформа и формат") {
-                    Picker("Платформа", selection: $targetOS) {
+                Section("1. Platform & Format") {
+                    Picker("Target OS", selection: $targetOS) {
                         ForEach(TargetOS.allCases) { os in
                             Text(os.title).tag(os)
                         }
                     }
                     .pickerStyle(.segmented)
 
-                    Picker("Тип исходника", selection: $sourceType) {
+                    Picker("Source Type", selection: $sourceType) {
                         ForEach(SourceType.allCases) { type in
                             Text(type.title).tag(type)
                         }
                     }
                 }
 
-                Section("2. Исходный файл / Ссылка") {
+                Section("2. Source Input") {
                     if sourceType == .url {
                         TextField("https://...", text: $webURL)
                             .keyboardType(.URL)
@@ -60,29 +61,26 @@ struct BuilderMainView: View {
                         Button {
                             showFilePicker = true
                         } label: {
-                            HStack {
-                                Image(systemName: "doc.badge.plus")
-                                Text(selectedFileName ?? "Выбрать файл из Файлов...")
-                            }
+                            Label(selectedFileName ?? "Select File from Files...", systemImage: "doc.badge.plus")
                         }
                     }
                 }
 
-                Section("3. Внешний вид приложения") {
-                    TextField("Название приложения", text: $appName)
+                Section("3. App Appearance") {
+                    TextField("App Name", text: $appName)
                     TextField("Bundle ID (com.name.app)", text: $bundleID)
                         .autocapitalization(.none)
 
                     HStack {
                         PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                            Label("Выбрать иконку (1024×1024)", systemImage: "app.dashed")
+                            Label("App Icon (1024×1024)", systemImage: "app.dashed")
                         }
                         Spacer()
                         if let img = iconImage {
                             Image(uiImage: img)
                                 .resizable()
-                                .frame(width: 44, height: 44)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .frame(width: 40, height: 40)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
                 }
@@ -91,7 +89,7 @@ struct BuilderMainView: View {
                     Button {
                         Task {
                             await engine.startBuild(
-                                token: ghToken, owner: ghOwner, repo: ghRepo,
+                                token: ghToken, owner: ghOwner, repo: ghRepo, branch: ghBranch,
                                 targetOS: targetOS, sourceType: sourceType,
                                 appName: appName, bundleID: bundleID, webURL: webURL,
                                 fileData: selectedFileData, iconImage: iconImage
@@ -101,10 +99,10 @@ struct BuilderMainView: View {
                         HStack {
                             Spacer()
                             if engine.isBuilding {
-                                ProgressView().padding(.trailing, 8)
+                                ProgressView().padding(.trailing, 6)
                             }
-                            Text(engine.isBuilding ? "Идёт сборка..." : "Собрать \(targetOS.title)")
-                                .fontWeight(.bold)
+                            Text(engine.isBuilding ? "Building..." : "Build \(targetOS.title)")
+                                .bold()
                             Spacer()
                         }
                     }
@@ -129,40 +127,32 @@ struct BuilderMainView: View {
                         Button {
                             showShareSheet = true
                         } label: {
-                            Label("Сохранить готовый пакет (.zip)", systemImage: "square.and.arrow.down")
-                                .fontWeight(.semibold)
+                            Label("Save Built Package (.zip)", systemImage: "square.and.arrow.down")
                                 .foregroundStyle(.green)
+                                .bold()
                         }
                     }
-                }
-
-                Section("Настройки облачного завода") {
-                    SecureField("GitHub Token (ghp_...)", text: $ghToken)
-                    TextField("Владелец GitHub", text: $ghOwner)
-                        .autocapitalization(.none)
-                    TextField("Приватный репозиторий", text: $ghRepo)
-                        .autocapitalization(.none)
                 }
             }
             .navigationTitle("AppBuilder")
             .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.item]) { res in
-                if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    selectedFileName = url.lastPathComponent
-                    selectedFileData = try? Data(contentsOf: url)
+                if case .success(let u) = res, u.startAccessingSecurityScopedResource() {
+                    defer { u.stopAccessingSecurityScopedResource() }
+                    selectedFileName = u.lastPathComponent
+                    selectedFileData = try? Data(contentsOf: u)
                 }
             }
             .onChange(of: selectedPhoto) { item in
                 Task {
-                    if let data = try? await item?.loadTransferable(type: Data.self),
-                       let uiImg = UIImage(data: data) {
-                        iconImage = uiImg
+                    if let d = try? await item?.loadTransferable(type: Data.self),
+                       let ui = UIImage(data: d) {
+                        iconImage = ui
                     }
                 }
             }
             .sheet(isPresented: $showShareSheet) {
-                if let fileURL = engine.downloadedFileURL {
-                    ShareSheet(items: [fileURL])
+                if let u = engine.downloadedFileURL {
+                    ShareSheet(items: [u])
                 }
             }
         }
@@ -174,5 +164,5 @@ struct ShareSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
