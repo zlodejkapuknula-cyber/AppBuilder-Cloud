@@ -15,7 +15,7 @@ struct AppBuilderApp: App {
 struct BuilderMainView: View {
     @StateObject private var engine = CloudEngine()
 
-    private let ghToken = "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"
+    private let ghToken = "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"
     private let ghOwner = "zlodejkapuknula-cyber"
     private let ghRepo = "Factory-Cloud"
     private let ghBranch = "main"
