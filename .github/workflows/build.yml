@@ -1,0 +1,19 @@
+name: Build AppBuilder IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - run: |
+          xcodebuild -project AppBuilderClient.xcodeproj -scheme AppBuilderClient -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          mkdir -p Payload && cp -r build/Build/Products/Release-iphoneos/AppBuilder.app Payload/ && zip -qr AppBuilder.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppBuilder_IPA
+          path: AppBuilder.ipa
